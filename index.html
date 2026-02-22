@@ -1,0 +1,1523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Design Auditor</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #0B1629;
+    --navy-mid: #112240;
+    --navy-light: #1A3256;
+    --navy-border: #1E3A5F;
+    --blue: #1A6BFF;
+    --blue-light: #4D8FFF;
+    --blue-glow: rgba(26,107,255,0.18);
+    --green: #22C55E;
+    --green-glow: rgba(34,197,94,0.15);
+    --red: #EF4444;
+    --red-glow: rgba(239,68,68,0.15);
+    --yellow: #F59E0B;
+    --text-primary: #E8F0FE;
+    --text-secondary: #7B93B4;
+    --text-muted: #4A6280;
+    --surface: #0F1E35;
+    --surface-2: #142540;
+    --sidebar-w: 240px;
+    --header-h: 60px;
+    --radius: 10px;
+    --mono: 'Space Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--sans);
+    background: var(--navy);
+    color: var(--text-primary);
+    min-height: 100vh;
+    display: flex;
+    overflow: hidden;
+  }
+
+  /* ─── SIDEBAR ─── */
+  .sidebar {
+    width: var(--sidebar-w);
+    min-height: 100vh;
+    background: var(--navy-mid);
+    border-right: 1px solid var(--navy-border);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 10;
+  }
+
+  .sidebar-logo {
+    padding: 20px 18px;
+    border-bottom: 1px solid var(--navy-border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .logo-icon {
+    width: 34px; height: 34px;
+    background: var(--blue);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+    box-shadow: 0 0 16px var(--blue-glow);
+  }
+
+  .logo-text {
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--text-primary);
+    letter-spacing: 0.01em;
+  }
+  .logo-text span { color: var(--blue); }
+
+  .sidebar-nav { padding: 16px 10px; flex: 1; }
+
+  .nav-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    padding: 6px 8px;
+    margin-bottom: 4px;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    transition: all 0.18s ease;
+    margin-bottom: 2px;
+    user-select: none;
+  }
+  .nav-item:hover { background: var(--navy-light); color: var(--text-primary); }
+  .nav-item.active {
+    background: var(--blue-glow);
+    color: var(--blue-light);
+    border: 1px solid rgba(26,107,255,0.25);
+  }
+  .nav-item .icon { font-size: 16px; width: 20px; text-align: center; }
+
+  .nav-badge {
+    margin-left: auto;
+    background: var(--blue);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 20px;
+    font-family: var(--mono);
+  }
+
+  .sidebar-footer {
+    padding: 14px 14px 20px;
+    border-top: 1px solid var(--navy-border);
+  }
+
+  .user-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .user-card:hover { background: var(--navy-light); }
+  .avatar {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #1A6BFF, #22C55E);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700; color: #fff;
+    flex-shrink: 0;
+  }
+  .user-info { flex: 1; overflow: hidden; }
+  .user-name { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+  .user-role { font-size: 11px; color: var(--text-muted); }
+
+  /* ─── MAIN ─── */
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    min-width: 0;
+  }
+
+  .topbar {
+    height: var(--header-h);
+    background: var(--navy-mid);
+    border-bottom: 1px solid var(--navy-border);
+    display: flex;
+    align-items: center;
+    padding: 0 28px;
+    gap: 16px;
+    flex-shrink: 0;
+  }
+
+  .topbar-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-primary);
+    flex: 1;
+  }
+  .topbar-breadcrumb {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-family: var(--mono);
+  }
+  .topbar-breadcrumb span { color: var(--blue); }
+
+  .topbar-actions { display: flex; align-items: center; gap: 10px; }
+
+  .btn {
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all 0.18s ease;
+    font-family: var(--sans);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn-primary {
+    background: var(--blue);
+    color: #fff;
+    box-shadow: 0 0 16px rgba(26,107,255,0.35);
+  }
+  .btn-primary:hover { background: var(--blue-light); transform: translateY(-1px); box-shadow: 0 4px 20px rgba(26,107,255,0.5); }
+  .btn-ghost {
+    background: transparent;
+    color: var(--text-secondary);
+    border: 1px solid var(--navy-border);
+  }
+  .btn-ghost:hover { background: var(--navy-light); color: var(--text-primary); }
+  .btn-green { background: var(--green); color: #fff; box-shadow: 0 0 16px var(--green-glow); }
+  .btn-green:hover { filter: brightness(1.1); transform: translateY(-1px); }
+
+  .content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 28px;
+  }
+  .content::-webkit-scrollbar { width: 5px; }
+  .content::-webkit-scrollbar-track { background: transparent; }
+  .content::-webkit-scrollbar-thumb { background: var(--navy-border); border-radius: 10px; }
+
+  /* ─── SCREEN TOGGLE ─── */
+  .screen { display: none; }
+  .screen.active { display: block; }
+  .screen-flex { display: none; flex-direction: column; }
+  .screen-flex.active { display: flex; }
+
+  /* ─── SCREEN 1: DASHBOARD ─── */
+  .page-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 24px;
+  }
+  .page-title { font-size: 22px; font-weight: 700; color: var(--text-primary); }
+  .page-subtitle { font-size: 13px; color: var(--text-muted); margin-top: 3px; font-family: var(--mono); }
+
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--navy-border);
+    border-radius: var(--radius);
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--kpi-color, var(--blue));
+  }
+  .kpi-card:hover { border-color: rgba(26,107,255,0.4); }
+  .kpi-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin-bottom: 10px; }
+  .kpi-value { font-size: 32px; font-weight: 700; font-family: var(--mono); color: var(--text-primary); line-height: 1; }
+  .kpi-value .unit { font-size: 16px; color: var(--text-secondary); }
+  .kpi-delta {
+    margin-top: 8px;
+    font-size: 11.5px;
+    color: var(--text-muted);
+    display: flex; align-items: center; gap: 4px;
+  }
+  .kpi-delta.up { color: var(--green); }
+  .kpi-delta.down { color: var(--red); }
+
+  .section-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    letter-spacing: 0.01em;
+  }
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--navy-border);
+  }
+
+  /* TABLE */
+  .table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--navy-border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  table { width: 100%; border-collapse: collapse; }
+  thead tr {
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--navy-border);
+  }
+  th {
+    padding: 11px 16px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    text-align: left;
+  }
+  td {
+    padding: 13px 16px;
+    font-size: 13px;
+    color: var(--text-secondary);
+    border-bottom: 1px solid rgba(30,58,95,0.5);
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr { transition: background 0.15s; cursor: pointer; }
+  tbody tr:hover { background: var(--surface-2); }
+  .td-primary { color: var(--text-primary); font-weight: 500; }
+  .td-mono { font-family: var(--mono); font-size: 12px; }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    font-family: var(--mono);
+  }
+  .badge-green { background: var(--green-glow); color: var(--green); border: 1px solid rgba(34,197,94,0.3); }
+  .badge-blue { background: var(--blue-glow); color: var(--blue-light); border: 1px solid rgba(26,107,255,0.3); }
+  .badge-red { background: var(--red-glow); color: var(--red); border: 1px solid rgba(239,68,68,0.3); }
+  .badge-yellow { background: rgba(245,158,11,0.12); color: var(--yellow); border: 1px solid rgba(245,158,11,0.3); }
+
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+  .error-count { font-family: var(--mono); font-size: 13px; }
+  .error-count.has-errors { color: var(--red); }
+  .error-count.no-errors { color: var(--green); }
+
+  /* ─── SCREEN 2: UPLOAD ─── */
+  .stepper {
+    display: flex;
+    align-items: center;
+    margin-bottom: 32px;
+    padding: 20px 24px;
+    background: var(--surface);
+    border: 1px solid var(--navy-border);
+    border-radius: var(--radius);
+  }
+
+  .step {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    position: relative;
+  }
+
+  .step-circle {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    font-family: var(--mono);
+    flex-shrink: 0;
+    transition: all 0.3s;
+  }
+  .step.done .step-circle { background: var(--green); color: #fff; box-shadow: 0 0 12px var(--green-glow); }
+  .step.active .step-circle { background: var(--blue); color: #fff; box-shadow: 0 0 14px var(--blue-glow); }
+  .step.pending .step-circle { background: var(--navy-border); color: var(--text-muted); }
+  .step-label { font-size: 12px; font-weight: 600; color: var(--text-muted); white-space: nowrap; }
+  .step.done .step-label { color: var(--green); }
+  .step.active .step-label { color: var(--blue-light); }
+
+  .step-line {
+    flex: 1;
+    height: 2px;
+    background: var(--navy-border);
+    margin: 0 8px;
+    border-radius: 2px;
+    transition: background 0.3s;
+  }
+  .step-line.done { background: var(--green); }
+  .step-line.active { background: linear-gradient(90deg, var(--green), var(--blue)); }
+
+  .upload-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 24px;
+  }
+
+  .upload-zone {
+    background: var(--surface);
+    border: 2px dashed var(--navy-border);
+    border-radius: var(--radius);
+    padding: 32px 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    position: relative;
+  }
+  .upload-zone:hover, .upload-zone.drag-over {
+    border-color: var(--blue);
+    background: var(--blue-glow);
+  }
+  .upload-zone.uploaded {
+    border-color: var(--green);
+    border-style: solid;
+    background: var(--green-glow);
+  }
+
+  .upload-icon {
+    font-size: 40px;
+    margin-bottom: 12px;
+    display: block;
+  }
+  .upload-title { font-size: 15px; font-weight: 700; color: var(--text-primary); margin-bottom: 6px; }
+  .upload-sub { font-size: 12px; color: var(--text-muted); margin-bottom: 14px; line-height: 1.5; }
+  .upload-types {
+    display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-bottom: 16px;
+  }
+  .type-tag {
+    background: var(--navy-light);
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-family: var(--mono);
+    font-weight: 700;
+  }
+
+  .file-preview {
+    background: var(--surface-2);
+    border: 1px solid var(--navy-border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    text-align: left;
+    margin-top: 12px;
+  }
+  .file-preview-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+    font-family: var(--mono);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 6px;
+  }
+  .file-meta { display: flex; gap: 16px; }
+  .file-meta-item { font-size: 11px; color: var(--text-muted); }
+  .file-meta-item strong { color: var(--green); }
+
+  .run-section {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .run-btn {
+    padding: 14px 44px;
+    font-size: 16px;
+    font-weight: 700;
+    background: var(--blue);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 0 30px rgba(26,107,255,0.4);
+    transition: all 0.2s ease;
+    font-family: var(--sans);
+  }
+  .run-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 30px rgba(26,107,255,0.55); background: var(--blue-light); }
+
+  .progress-bar-wrap {
+    width: 100%;
+    max-width: 480px;
+    display: none;
+  }
+  .progress-bar-wrap.visible { display: block; }
+  .progress-bar-label { font-size: 12px; color: var(--text-muted); margin-bottom: 6px; text-align: center; font-family: var(--mono); }
+  .progress-bar-track {
+    height: 6px;
+    background: var(--navy-border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--blue), #22C55E);
+    border-radius: 10px;
+    width: 0%;
+    transition: width 0.4s ease;
+    box-shadow: 0 0 10px rgba(26,107,255,0.5);
+  }
+
+  /* ─── SCREEN 3: REPORT ─── */
+  .report-layout {
+    display: flex;
+    gap: 20px;
+    height: calc(100vh - var(--header-h) - 56px - 100px);
+    min-height: 560px;
+  }
+
+  .cad-viewer {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--navy-border);
+    border-radius: var(--radius);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .cad-toolbar {
+    position: absolute;
+    top: 12px; left: 12px;
+    display: flex;
+    gap: 6px;
+    z-index: 5;
+  }
+
+  .cad-btn {
+    background: rgba(11,22,41,0.85);
+    border: 1px solid var(--navy-border);
+    color: var(--text-secondary);
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: pointer;
+    backdrop-filter: blur(4px);
+    transition: all 0.15s;
+    font-family: var(--mono);
+  }
+  .cad-btn:hover { background: var(--navy-light); color: var(--text-primary); }
+  .cad-btn.active { background: var(--blue-glow); border-color: var(--blue); color: var(--blue-light); }
+
+  .cad-canvas { width: 100%; height: 100%; }
+
+  .cad-legend {
+    position: absolute;
+    bottom: 12px; left: 12px;
+    background: rgba(11,22,41,0.88);
+    border: 1px solid var(--navy-border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    backdrop-filter: blur(4px);
+  }
+  .legend-item { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-secondary); margin-bottom: 4px; }
+  .legend-item:last-child { margin-bottom: 0; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .legend-dot.pass { background: var(--green); box-shadow: 0 0 6px var(--green-glow); }
+  .legend-dot.fail { background: var(--red); box-shadow: 0 0 6px var(--red-glow); }
+  .legend-dot.warn { background: var(--yellow); }
+
+  .cad-coord {
+    position: absolute;
+    bottom: 12px; right: 12px;
+    background: rgba(11,22,41,0.88);
+    border: 1px solid var(--navy-border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-muted);
+    backdrop-filter: blur(4px);
+  }
+
+  /* Issues Panel */
+  .issues-panel {
+    width: 360px;
+    flex-shrink: 0;
+    background: var(--surface);
+    border: 1px solid var(--navy-border);
+    border-radius: var(--radius);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .issues-header {
+    padding: 16px 18px;
+    border-bottom: 1px solid var(--navy-border);
+    flex-shrink: 0;
+  }
+
+  .compliance-gauge-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 14px;
+  }
+
+  .gauge-wrap {
+    position: relative;
+    width: 72px;
+    height: 72px;
+    flex-shrink: 0;
+  }
+  .gauge-svg { transform: rotate(-90deg); }
+  .gauge-track { fill: none; stroke: var(--navy-border); stroke-width: 6; }
+  .gauge-fill { fill: none; stroke: var(--green); stroke-width: 6; stroke-linecap: round; transition: stroke-dashoffset 1s ease; stroke-dasharray: 188; stroke-dashoffset: 24; }
+  .gauge-text {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--mono);
+  }
+  .gauge-pct { font-size: 15px; font-weight: 700; color: var(--green); line-height: 1; }
+  .gauge-label-sm { font-size: 8px; color: var(--text-muted); margin-top: 2px; }
+
+  .compliance-stats { flex: 1; }
+  .compliance-stat-row { display: flex; justify-content: space-between; margin-bottom: 5px; }
+  .compliance-stat-label { font-size: 12px; color: var(--text-muted); }
+  .compliance-stat-val { font-size: 12px; font-weight: 700; font-family: var(--mono); }
+  .cs-green { color: var(--green); }
+  .cs-red { color: var(--red); }
+  .cs-yellow { color: var(--yellow); }
+
+  .issues-filter {
+    display: flex;
+    gap: 6px;
+  }
+  .filter-chip {
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    border: 1px solid var(--navy-border);
+    color: var(--text-muted);
+    background: transparent;
+    transition: all 0.15s;
+    font-family: var(--mono);
+    font-family: var(--sans);
+  }
+  .filter-chip.active { background: var(--blue-glow); border-color: var(--blue); color: var(--blue-light); }
+  .filter-chip.red.active { background: var(--red-glow); border-color: var(--red); color: var(--red); }
+
+  .issues-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px;
+  }
+  .issues-list::-webkit-scrollbar { width: 4px; }
+  .issues-list::-webkit-scrollbar-thumb { background: var(--navy-border); border-radius: 10px; }
+
+  .issue-card {
+    background: var(--surface-2);
+    border: 1px solid var(--navy-border);
+    border-radius: 8px;
+    padding: 13px 14px;
+    margin-bottom: 10px;
+    cursor: pointer;
+    transition: all 0.18s;
+    border-left: 3px solid transparent;
+  }
+  .issue-card:hover { border-color: var(--navy-light); transform: translateX(2px); }
+  .issue-card.critical { border-left-color: var(--red); }
+  .issue-card.warning { border-left-color: var(--yellow); }
+  .issue-card.selected { background: rgba(26,107,255,0.08); border-color: rgba(26,107,255,0.3); }
+
+  .issue-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+  .issue-id {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--blue-light);
+    background: var(--blue-glow);
+    padding: 2px 7px;
+    border-radius: 4px;
+  }
+
+  .issue-rule { font-size: 12.5px; color: var(--text-primary); font-weight: 500; margin-bottom: 4px; line-height: 1.4; }
+  .issue-actual { font-size: 11.5px; color: var(--text-secondary); font-family: var(--mono); }
+  .issue-actual .val-bad { color: var(--red); }
+  .issue-actual .val-good { color: var(--green); }
+
+  .issue-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 8px;
+  }
+
+  .view-btn {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--blue-light);
+    background: transparent;
+    border: 1px solid rgba(26,107,255,0.3);
+    padding: 3px 10px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-family: var(--sans);
+    transition: all 0.15s;
+  }
+  .view-btn:hover { background: var(--blue-glow); }
+
+  .issues-footer {
+    padding: 14px 16px;
+    border-top: 1px solid var(--navy-border);
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  /* Report top bar */
+  .report-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 18px;
+  }
+
+  .report-meta { display: flex; gap: 20px; }
+  .report-meta-item { font-size: 12px; color: var(--text-muted); font-family: var(--mono); }
+  .report-meta-item strong { color: var(--text-secondary); font-weight: 600; }
+
+  /* ─── NOTIFICATION ─── */
+  .notif {
+    position: fixed;
+    top: 20px; right: 20px;
+    background: var(--surface);
+    border: 1px solid var(--navy-border);
+    border-radius: 10px;
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    z-index: 1000;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    transform: translateX(120%);
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    max-width: 320px;
+  }
+  .notif.show { transform: translateX(0); }
+  .notif-icon { font-size: 20px; }
+  .notif-text { font-size: 13px; color: var(--text-primary); font-weight: 500; }
+  .notif-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+  /* Animations */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .screen.active, .screen-flex.active {
+    animation: fadeUp 0.25s ease;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+  .pulse { animation: pulse 1.5s infinite; }
+
+  @keyframes scanLine {
+    0% { top: 0; }
+    100% { top: 100%; }
+  }
+  .scan-line {
+    position: absolute;
+    left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--blue), transparent);
+    animation: scanLine 2s linear infinite;
+    opacity: 0.4;
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">⚙</div>
+    <div class="logo-text"><span>AI</span> Design<br>Auditor</div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-label">Main</div>
+    <div class="nav-item active" onclick="navigate('dashboard', this)">
+      <span class="icon">📊</span> Dashboard
+      <span class="nav-badge">3</span>
+    </div>
+    <div class="nav-item" onclick="navigate('upload', this)">
+      <span class="icon">⬆</span> New Audit
+    </div>
+    <div class="nav-item" onclick="navigate('report', this)">
+      <span class="icon">📋</span> Reports
+      <span class="nav-badge" style="background:var(--red)">5</span>
+    </div>
+
+    <div class="nav-label" style="margin-top:16px">System</div>
+    <div class="nav-item">
+      <span class="icon">🗂</span> Rule Base
+    </div>
+    <div class="nav-item">
+      <span class="icon">🔗</span> Integrations
+    </div>
+    <div class="nav-item">
+      <span class="icon">⚙</span> Settings
+    </div>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="user-card">
+      <div class="avatar">TY</div>
+      <div class="user-info">
+        <div class="user-name">田中 裕樹</div>
+        <div class="user-role">Senior Engineer</div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="topbar-title" id="topbar-title">Dashboard</div>
+    <div class="topbar-breadcrumb"><span>ADA</span> / <span id="topbar-crumb">Overview</span></div>
+    <div class="topbar-actions">
+      <button class="btn btn-ghost" style="font-size:12px">🔔</button>
+      <button class="btn btn-primary" onclick="navigate('upload', document.querySelector('.nav-item:nth-child(2)'))">＋ New Audit</button>
+    </div>
+  </div>
+
+  <!-- CONTENT AREA -->
+  <div class="content" id="content-area">
+
+    <!-- ══════════ SCREEN 1: DASHBOARD ══════════ -->
+    <div id="screen-dashboard" class="screen active">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Project Dashboard</div>
+          <div class="page-subtitle">// 2026-02-22 · Fiscal Year Q1 · 橋梁設計部門</div>
+        </div>
+        <button class="btn btn-primary" onclick="navigate('upload', null)" style="font-size:14px; padding:10px 22px;">
+          ＋ Start New Audit
+        </button>
+      </div>
+
+      <!-- KPI CARDS -->
+      <div class="kpi-row">
+        <div class="kpi-card" style="--kpi-color: var(--blue)">
+          <div class="kpi-label">Projects Active</div>
+          <div class="kpi-value">12</div>
+          <div class="kpi-delta up">↑ 4 from last month</div>
+        </div>
+        <div class="kpi-card" style="--kpi-color: var(--green)">
+          <div class="kpi-label">Audits Run Today</div>
+          <div class="kpi-value">38</div>
+          <div class="kpi-delta up">↑ 12% vs yesterday</div>
+        </div>
+        <div class="kpi-card" style="--kpi-color: #22C55E">
+          <div class="kpi-label">Compliance Rate</div>
+          <div class="kpi-value">87<span class="unit">%</span></div>
+          <div class="kpi-delta up">↑ 3.2% this week</div>
+        </div>
+        <div class="kpi-card" style="--kpi-color: var(--yellow)">
+          <div class="kpi-label">Avg. Review Time Saved</div>
+          <div class="kpi-value">3.8<span class="unit">hr</span></div>
+          <div class="kpi-delta" style="color:var(--text-muted)">vs 4h manual baseline</div>
+        </div>
+      </div>
+
+      <!-- TABLE -->
+      <div class="section-title">Recent Audit Jobs</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Project Name</th>
+              <th>Spec PDF</th>
+              <th>CAD File</th>
+              <th>Status</th>
+              <th>Flagged Errors</th>
+              <th>Date</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr onclick="navigate('report', null)">
+              <td class="td-primary">首都高速 東側拡張 Phase 3</td>
+              <td class="td-mono">SPEC_SHK_P3_v4.pdf</td>
+              <td class="td-mono">SHK_P3_BRIDGE_R07.dxf</td>
+              <td><span class="badge badge-green"><span class="dot"></span>Completed</span></td>
+              <td class="error-count has-errors">7 errors</td>
+              <td class="td-mono" style="font-size:12px">2026-02-22</td>
+              <td><button class="view-btn" onclick="navigate('report',null);event.stopPropagation()">View →</button></td>
+            </tr>
+            <tr>
+              <td class="td-primary">大阪湾 護岸補強工事</td>
+              <td class="td-mono">SPEC_OSK_KAIGAN_v2.pdf</td>
+              <td class="td-mono">OSK_WALL_SECTION_B.dxf</td>
+              <td><span class="badge badge-blue"><span class="dot pulse"></span>In Progress</span></td>
+              <td class="error-count" style="color:var(--text-muted)">—</td>
+              <td class="td-mono" style="font-size:12px">2026-02-22</td>
+              <td><button class="view-btn">View →</button></td>
+            </tr>
+            <tr onclick="navigate('report', null)">
+              <td class="td-primary">仙台港 桟橋新設計画</td>
+              <td class="td-mono">SPEC_SDT_PORT_v1.pdf</td>
+              <td class="td-mono">SDT_PIER_PLAN_A3.dxf</td>
+              <td><span class="badge badge-green"><span class="dot"></span>Completed</span></td>
+              <td class="error-count no-errors">0 errors</td>
+              <td class="td-mono" style="font-size:12px">2026-02-21</td>
+              <td><button class="view-btn">View →</button></td>
+            </tr>
+            <tr>
+              <td class="td-primary">名古屋市 下水道改修 Block 7</td>
+              <td class="td-mono">SPEC_NGY_SEWER_B7.pdf</td>
+              <td class="td-mono">NGY_PIPE_LAYOUT_R03.dxf</td>
+              <td><span class="badge badge-red"><span class="dot"></span>Failed</span></td>
+              <td class="error-count has-errors">23 errors</td>
+              <td class="td-mono" style="font-size:12px">2026-02-20</td>
+              <td><button class="view-btn" onclick="navigate('report',null);event.stopPropagation()">View →</button></td>
+            </tr>
+            <tr>
+              <td class="td-primary">福岡 都市鉄道高架橋補修</td>
+              <td class="td-mono">SPEC_FUK_RAIL_v3.pdf</td>
+              <td class="td-mono">FUK_VIADUCT_D01.dxf</td>
+              <td><span class="badge badge-green"><span class="dot"></span>Completed</span></td>
+              <td class="error-count has-errors">3 errors</td>
+              <td class="td-mono" style="font-size:12px">2026-02-19</td>
+              <td><button class="view-btn">View →</button></td>
+            </tr>
+            <tr>
+              <td class="td-primary">東京湾岸 防潮堤整備</td>
+              <td class="td-mono">SPEC_TKY_LEVEE_v5.pdf</td>
+              <td class="td-mono">TKY_SEAWALL_ZONE3.dwg</td>
+              <td><span class="badge badge-yellow"><span class="dot"></span>In Review</span></td>
+              <td class="error-count" style="color:var(--text-muted)">—</td>
+              <td class="td-mono" style="font-size:12px">2026-02-18</td>
+              <td><button class="view-btn">View →</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ══════════ SCREEN 2: UPLOAD ══════════ -->
+    <div id="screen-upload" class="screen">
+      <div class="page-header">
+        <div>
+          <div class="page-title">New Design Audit</div>
+          <div class="page-subtitle">// Upload specification PDF and CAD drawing to begin</div>
+        </div>
+      </div>
+
+      <!-- STEPPER -->
+      <div class="stepper" id="stepper">
+        <div class="step done" id="step-0">
+          <div class="step-circle">✓</div>
+          <div class="step-label">Upload</div>
+        </div>
+        <div class="step-line" id="line-0"></div>
+        <div class="step pending" id="step-1">
+          <div class="step-circle">2</div>
+          <div class="step-label">Rule Extraction</div>
+        </div>
+        <div class="step-line" id="line-1"></div>
+        <div class="step pending" id="step-2">
+          <div class="step-circle">3</div>
+          <div class="step-label">CAD Parsing</div>
+        </div>
+        <div class="step-line" id="line-2"></div>
+        <div class="step pending" id="step-3">
+          <div class="step-circle">4</div>
+          <div class="step-label">Agentic Audit</div>
+        </div>
+        <div class="step-line" id="line-3"></div>
+        <div class="step pending" id="step-4">
+          <div class="step-circle">5</div>
+          <div class="step-label">Report Ready</div>
+        </div>
+      </div>
+
+      <!-- UPLOAD PANELS -->
+      <div class="upload-grid">
+        <!-- PDF Upload -->
+        <div class="upload-zone" id="zone-pdf" onclick="simulateUpload('pdf')">
+          <span class="upload-icon">📄</span>
+          <div class="upload-title">Technical Specification PDF</div>
+          <div class="upload-sub">Drag & drop your project specification<br>document or click to browse</div>
+          <div class="upload-types">
+            <span class="type-tag">.PDF</span>
+            <span class="type-tag">.DOC</span>
+          </div>
+          <button class="btn btn-ghost" style="margin: 0 auto; font-size:12px">Browse File</button>
+          <div id="pdf-preview" style="display:none; margin-top:14px;">
+            <div class="file-preview">
+              <div class="file-preview-name">SPEC_SHK_P3_v4.pdf</div>
+              <div class="file-meta">
+                <div class="file-meta-item">Pages: <strong>547</strong></div>
+                <div class="file-meta-item">Size: <strong>8.3 MB</strong></div>
+                <div class="file-meta-item">Rules: <strong>~1,240</strong></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- CAD Upload -->
+        <div class="upload-zone" id="zone-cad" onclick="simulateUpload('cad')">
+          <span class="upload-icon">📐</span>
+          <div class="upload-title">AutoCAD Drawing File</div>
+          <div class="upload-sub">Drag & drop your DXF or DWG file<br>exported from AutoCAD 2022+</div>
+          <div class="upload-types">
+            <span class="type-tag">.DXF</span>
+            <span class="type-tag">.DWG</span>
+          </div>
+          <button class="btn btn-ghost" style="margin: 0 auto; font-size:12px">Browse File</button>
+          <div id="cad-preview" style="display:none; margin-top:14px;">
+            <div class="file-preview">
+              <div class="file-preview-name">SHK_P3_BRIDGE_R07.dxf</div>
+              <div class="file-meta">
+                <div class="file-meta-item">Layers: <strong>34</strong></div>
+                <div class="file-meta-item">Blocks: <strong>218</strong></div>
+                <div class="file-meta-item">Size: <strong>24.1 MB</strong></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RUN BUTTON -->
+      <div class="run-section">
+        <button class="run-btn" id="run-btn" onclick="runAudit()">
+          🤖 Run Agentic Audit
+        </button>
+        <div class="progress-bar-wrap" id="progress-wrap">
+          <div class="progress-bar-label" id="progress-label">Initializing...</div>
+          <div class="progress-bar-track">
+            <div class="progress-bar-fill" id="progress-fill"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════ SCREEN 3: REPORT ══════════ -->
+    <div id="screen-report" class="screen-flex">
+      <div class="report-topbar">
+        <div>
+          <div class="page-title">Audit Report</div>
+          <div class="page-subtitle">// 首都高速 東側拡張 Phase 3 · SHK_P3_BRIDGE_R07.dxf</div>
+        </div>
+        <div class="report-meta">
+          <div class="report-meta-item">Completed: <strong>2026-02-22 14:32</strong></div>
+          <div class="report-meta-item">Agents Run: <strong>3</strong></div>
+          <div class="report-meta-item">Duration: <strong>14.3s</strong></div>
+        </div>
+      </div>
+
+      <div class="report-layout">
+        <!-- CAD VIEWER -->
+        <div class="cad-viewer">
+          <div class="scan-line" id="scan-line" style="display:none"></div>
+          <div class="cad-toolbar">
+            <button class="cad-btn active">🔍 Fit</button>
+            <button class="cad-btn">＋</button>
+            <button class="cad-btn">－</button>
+            <button class="cad-btn">⊞ Layers</button>
+            <button class="cad-btn">❌ Errors Only</button>
+          </div>
+          <canvas class="cad-canvas" id="cad-canvas"></canvas>
+          <div class="cad-legend">
+            <div class="legend-item"><div class="legend-dot pass"></div> Pass (127)</div>
+            <div class="legend-item"><div class="legend-dot fail"></div> Critical (5)</div>
+            <div class="legend-item"><div class="legend-dot warn"></div> Warning (2)</div>
+          </div>
+          <div class="cad-coord" id="cad-coord">X: 0.000 · Y: 0.000 m</div>
+        </div>
+
+        <!-- ISSUES PANEL -->
+        <div class="issues-panel">
+          <div class="issues-header">
+            <div class="compliance-gauge-row">
+              <div class="gauge-wrap">
+                <svg class="gauge-svg" width="72" height="72" viewBox="0 0 72 72">
+                  <circle class="gauge-track" cx="36" cy="36" r="30"/>
+                  <circle class="gauge-fill" cx="36" cy="36" r="30"/>
+                </svg>
+                <div class="gauge-text">
+                  <div class="gauge-pct">87%</div>
+                  <div class="gauge-label-sm">PASS</div>
+                </div>
+              </div>
+              <div class="compliance-stats">
+                <div class="compliance-stat-row">
+                  <div class="compliance-stat-label">Total Checks</div>
+                  <div class="compliance-stat-val">134</div>
+                </div>
+                <div class="compliance-stat-row">
+                  <div class="compliance-stat-label">Passed</div>
+                  <div class="compliance-stat-val cs-green">127</div>
+                </div>
+                <div class="compliance-stat-row">
+                  <div class="compliance-stat-label">Critical</div>
+                  <div class="compliance-stat-val cs-red">5</div>
+                </div>
+                <div class="compliance-stat-row">
+                  <div class="compliance-stat-label">Warnings</div>
+                  <div class="compliance-stat-val cs-yellow">2</div>
+                </div>
+              </div>
+            </div>
+            <div class="issues-filter">
+              <button class="filter-chip active" onclick="filterIssues('all', this)">All (7)</button>
+              <button class="filter-chip red" onclick="filterIssues('critical', this)">Critical (5)</button>
+              <button class="filter-chip" onclick="filterIssues('warning', this)">Warning (2)</button>
+            </div>
+          </div>
+
+          <div class="issues-list" id="issues-list">
+            <!-- Issues rendered by JS -->
+          </div>
+
+          <div class="issues-footer">
+            <button class="btn btn-primary" style="flex:1; justify-content:center" onclick="showNotif('📄 Report exported as PDF', 'SHK_P3_AUDIT_20260222.pdf')">
+              📥 Export PDF
+            </button>
+            <button class="btn btn-ghost" style="flex:1; justify-content:center" onclick="showNotif('💬 Report sent to Slack', '#civil-eng-bridge channel')">
+              💬 Slack
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content-area -->
+</div>
+
+<!-- NOTIFICATION -->
+<div class="notif" id="notif">
+  <div class="notif-icon" id="notif-icon">✅</div>
+  <div>
+    <div class="notif-text" id="notif-text">Success</div>
+    <div class="notif-sub" id="notif-sub"></div>
+  </div>
+</div>
+
+<script>
+// ─── ISSUES DATA ───
+const issues = [
+  { id: 'BM-047', type: 'critical', rule: 'Rebar Spacing Violation', actual: '150mm', required: '≥200mm', layer: 'REBAR_PLAN', ref: 'Spec §4.3.2' },
+  { id: 'CL-012', type: 'critical', rule: 'Minimum Clearance Undercut', actual: '480mm', required: '≥500mm', layer: 'STRUCTURAL', ref: 'Spec §7.1.1' },
+  { id: 'FX-089', type: 'critical', rule: 'Fire Exit Width Non-Compliant', actual: '1100mm', required: '≥1200mm', layer: 'SAFETY', ref: 'Spec §12.4' },
+  { id: 'PP-231', type: 'critical', rule: 'Pipe Diameter Mismatch', actual: 'DN300', required: 'DN350', layer: 'PIPING', ref: 'Spec §9.2.5' },
+  { id: 'ST-056', type: 'critical', rule: 'Steel Grade Not Specified', actual: 'SS400', required: 'SM490Y', layer: 'STEEL', ref: 'Spec §5.1.3' },
+  { id: 'WD-103', type: 'warning', rule: 'Weld Symbol Inconsistency', actual: 'CJP indicated', required: 'PJP per detail', layer: 'WELD', ref: 'Spec §6.7' },
+  { id: 'DM-018', type: 'warning', rule: 'Dimension Tolerance Exceeded', actual: '±3.5mm', required: '±2.0mm', layer: 'DIMS', ref: 'Spec §3.9.1' },
+];
+
+let currentFilter = 'all';
+let selectedIssue = null;
+
+function renderIssues() {
+  const list = document.getElementById('issues-list');
+  const filtered = currentFilter === 'all' ? issues : issues.filter(i => i.type === currentFilter);
+  list.innerHTML = filtered.map((issue, idx) => `
+    <div class="issue-card ${issue.type} ${selectedIssue === idx ? 'selected' : ''}" onclick="selectIssue(${idx})">
+      <div class="issue-top">
+        <span class="issue-id">${issue.id}</span>
+        <span class="badge ${issue.type === 'critical' ? 'badge-red' : 'badge-yellow'}">
+          ${issue.type === 'critical' ? '⚠ Critical' : '⚡ Warning'}
+        </span>
+      </div>
+      <div class="issue-rule">${issue.rule}</div>
+      <div class="issue-actual">
+        Found: <span class="val-bad">${issue.actual}</span> &nbsp;·&nbsp; Required: <span class="val-good">${issue.required}</span>
+      </div>
+      <div class="issue-footer">
+        <span style="font-size:11px; color:var(--text-muted); font-family:var(--mono)">${issue.layer} · ${issue.ref}</span>
+        <button class="view-btn" onclick="highlightOnCAD(${idx}); event.stopPropagation()">View in Drawing</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function filterIssues(type, btn) {
+  currentFilter = type;
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  renderIssues();
+}
+
+function selectIssue(idx) {
+  selectedIssue = idx;
+  renderIssues();
+  highlightOnCAD(idx);
+}
+
+// ─── CAD CANVAS DRAWING ───
+function drawCAD(highlightIdx) {
+  const canvas = document.getElementById('cad-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.parentElement.offsetWidth;
+  const H = canvas.parentElement.offsetHeight;
+  canvas.width = W;
+  canvas.height = H;
+
+  ctx.fillStyle = '#0A1825';
+  ctx.fillRect(0, 0, W, H);
+
+  // Grid
+  ctx.strokeStyle = 'rgba(30,58,95,0.6)';
+  ctx.lineWidth = 0.5;
+  const gridSize = 40;
+  for (let x = 0; x < W; x += gridSize) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+  for (let y = 0; y < H; y += gridSize) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+
+  // Main structure – bridge outline
+  ctx.strokeStyle = 'rgba(100,160,255,0.7)';
+  ctx.lineWidth = 1.5;
+
+  // Deck
+  ctx.beginPath();
+  ctx.rect(W*0.08, H*0.3, W*0.84, H*0.1);
+  ctx.stroke();
+
+  // Piers
+  const pierPositions = [0.22, 0.38, 0.55, 0.72];
+  pierPositions.forEach(px => {
+    ctx.beginPath();
+    ctx.rect(W*px - 12, H*0.4, 24, H*0.35);
+    ctx.stroke();
+    // Foundation
+    ctx.beginPath();
+    ctx.rect(W*px - 24, H*0.73, 48, 14);
+    ctx.stroke();
+  });
+
+  // Beams
+  for (let i = 0; i < 5; i++) {
+    ctx.beginPath();
+    ctx.moveTo(W*0.08, H*0.32 + i*6);
+    ctx.lineTo(W*0.92, H*0.32 + i*6);
+    ctx.strokeStyle = 'rgba(80,140,220,0.35)';
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+  }
+
+  // Rebar indicators
+  const rebarY = H*0.35;
+  ctx.strokeStyle = 'rgba(100,160,255,0.5)';
+  for (let x = W*0.12; x < W*0.88; x += 18) {
+    ctx.beginPath();
+    ctx.moveTo(x, rebarY - 8);
+    ctx.lineTo(x, rebarY + 28);
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+
+  // Dimension lines
+  ctx.strokeStyle = 'rgba(120,180,255,0.4)';
+  ctx.lineWidth = 0.7;
+  ctx.setLineDash([4,4]);
+  ctx.beginPath(); ctx.moveTo(W*0.22, H*0.22); ctx.lineTo(W*0.38, H*0.22); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(W*0.38, H*0.22); ctx.lineTo(W*0.55, H*0.22); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Dimension text
+  ctx.fillStyle = 'rgba(120,180,255,0.6)';
+  ctx.font = '9px Space Mono, monospace';
+  ctx.fillText('L=16,500mm', W*0.27, H*0.20);
+  ctx.fillText('L=17,000mm', W*0.44, H*0.20);
+  ctx.fillText('▽GL +4,800mm', W*0.78, H*0.31);
+
+  // North arrow
+  ctx.fillStyle = 'rgba(100,160,255,0.6)';
+  ctx.font = '10px Space Mono, monospace';
+  ctx.fillText('N ↑', W*0.9, H*0.15);
+
+  // Scale bar
+  ctx.strokeStyle = 'rgba(100,160,255,0.5)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(W*0.75, H*0.9); ctx.lineTo(W*0.88, H*0.9); ctx.stroke();
+  ctx.fillText('1:50', W*0.80, H*0.89);
+
+  // Pass markers (green checks)
+  const passPoints = [
+    [W*0.15, H*0.45], [W*0.30, H*0.48], [W*0.45, H*0.44],
+    [W*0.60, H*0.47], [W*0.75, H*0.45], [W*0.50, H*0.32],
+    [W*0.35, H*0.65], [W*0.65, H*0.68],
+  ];
+  passPoints.forEach(([px, py]) => {
+    ctx.beginPath();
+    ctx.arc(px, py, 8, 0, Math.PI*2);
+    ctx.fillStyle = 'rgba(34,197,94,0.15)';
+    ctx.fill();
+    ctx.strokeStyle = '#22C55E';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = '#22C55E';
+    ctx.font = '9px sans-serif';
+    ctx.fillText('✓', px - 4, py + 3);
+  });
+
+  // Error markers
+  const errorPoints = [
+    { pos: [W*0.25, H*0.36], id: 0 },
+    { pos: [W*0.40, H*0.42], id: 1 },
+    { pos: [W*0.55, H*0.38], id: 2 },
+    { pos: [W*0.18, H*0.60], id: 3 },
+    { pos: [W*0.70, H*0.60], id: 4 },
+  ];
+  errorPoints.forEach(({ pos: [px, py], id }) => {
+    const isSelected = highlightIdx !== null && (highlightIdx === id);
+    const r = isSelected ? 14 : 10;
+    ctx.beginPath();
+    ctx.arc(px, py, r, 0, Math.PI*2);
+    ctx.fillStyle = isSelected ? 'rgba(239,68,68,0.35)' : 'rgba(239,68,68,0.18)';
+    ctx.fill();
+    ctx.strokeStyle = '#EF4444';
+    ctx.lineWidth = isSelected ? 2.5 : 1.5;
+    ctx.stroke();
+    if (isSelected) {
+      ctx.shadowColor = '#EF4444';
+      ctx.shadowBlur = 12;
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+    }
+    ctx.fillStyle = '#EF4444';
+    ctx.font = `${isSelected ? 11 : 9}px Space Mono, monospace`;
+    ctx.fillText('!', px - 3, py + 4);
+    ctx.fillStyle = 'rgba(239,68,68,0.8)';
+    ctx.font = '8px sans-serif';
+    ctx.fillText(issues[id].id, px + r + 2, py + 3);
+  });
+
+  // Warning markers
+  const warnPoints = [[W*0.47, H*0.55], [W*0.62, H*0.40]];
+  warnPoints.forEach(([px, py]) => {
+    ctx.beginPath();
+    ctx.moveTo(px, py - 10);
+    ctx.lineTo(px + 9, py + 6);
+    ctx.lineTo(px - 9, py + 6);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(245,158,11,0.2)';
+    ctx.fill();
+    ctx.strokeStyle = '#F59E0B';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = '#F59E0B';
+    ctx.font = '8px sans-serif';
+    ctx.fillText('⚠', px - 5, py + 4);
+  });
+}
+
+function highlightOnCAD(idx) {
+  drawCAD(idx);
+}
+
+// Mouse coord on CAD
+document.addEventListener('DOMContentLoaded', () => {
+  const canvas = document.getElementById('cad-canvas');
+  if (canvas) {
+    canvas.addEventListener('mousemove', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width * 100).toFixed(3);
+      const y = ((e.clientY - rect.top) / rect.height * 100).toFixed(3);
+      document.getElementById('cad-coord').textContent = `X: ${x} · Y: ${y} m`;
+    });
+  }
+  renderIssues();
+});
+
+// ─── NAVIGATION ───
+function navigate(screen, navEl) {
+  // Hide all
+  document.querySelectorAll('.screen, .screen-flex').forEach(s => {
+    s.classList.remove('active');
+  });
+
+  // Update nav active
+  if (navEl) {
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    navEl.classList.add('active');
+  }
+
+  // Topbar
+  const titles = { dashboard: 'Dashboard', upload: 'New Audit', report: 'Audit Report' };
+  const crumbs = { dashboard: 'Overview', upload: 'Upload Files', report: 'Report View' };
+  document.getElementById('topbar-title').textContent = titles[screen];
+  document.getElementById('topbar-crumb').textContent = crumbs[screen];
+
+  if (screen === 'dashboard') {
+    document.getElementById('screen-dashboard').classList.add('active');
+  } else if (screen === 'upload') {
+    document.getElementById('screen-upload').classList.add('active');
+  } else if (screen === 'report') {
+    document.getElementById('screen-report').classList.add('active');
+    setTimeout(() => {
+      drawCAD(null);
+      renderIssues();
+    }, 50);
+  }
+}
+
+// ─── UPLOAD SIMULATION ───
+let pdfUploaded = false;
+let cadUploaded = false;
+
+function simulateUpload(type) {
+  if (type === 'pdf' && !pdfUploaded) {
+    pdfUploaded = true;
+    const zone = document.getElementById('zone-pdf');
+    zone.classList.add('uploaded');
+    document.getElementById('pdf-preview').style.display = 'block';
+    showNotif('📄 Specification PDF loaded', 'SPEC_SHK_P3_v4.pdf — 547 pages');
+  } else if (type === 'cad' && !cadUploaded) {
+    cadUploaded = true;
+    const zone = document.getElementById('zone-cad');
+    zone.classList.add('uploaded');
+    document.getElementById('cad-preview').style.display = 'block';
+    showNotif('📐 CAD file loaded', 'SHK_P3_BRIDGE_R07.dxf — 34 layers');
+  }
+}
+
+// ─── RUN AUDIT SIMULATION ───
+function runAudit() {
+  const progressWrap = document.getElementById('progress-wrap');
+  const progressFill = document.getElementById('progress-fill');
+  const progressLabel = document.getElementById('progress-label');
+  const runBtn = document.getElementById('run-btn');
+
+  runBtn.disabled = true;
+  runBtn.style.opacity = '0.6';
+  progressWrap.classList.add('visible');
+
+  const steps = [
+    { pct: 15, label: 'Extracting rules from PDF...', stepIdx: 1 },
+    { pct: 35, label: 'Parsing CAD geometry & layers...', stepIdx: 2 },
+    { pct: 60, label: 'Running Extractor Agent...', stepIdx: 2 },
+    { pct: 80, label: 'Running Inspector Agent...', stepIdx: 3 },
+    { pct: 95, label: 'Running Auditor Agent...', stepIdx: 3 },
+    { pct: 100, label: 'Report Ready ✓', stepIdx: 4 },
+  ];
+
+  let i = 0;
+  function next() {
+    if (i >= steps.length) {
+      setTimeout(() => navigate('report', null), 600);
+      return;
+    }
+    const s = steps[i++];
+    progressFill.style.width = s.pct + '%';
+    progressLabel.textContent = s.label;
+    updateStepper(s.stepIdx);
+    setTimeout(next, 700);
+  }
+
+  setTimeout(next, 300);
+}
+
+function updateStepper(activeIdx) {
+  for (let i = 0; i <= 4; i++) {
+    const step = document.getElementById(`step-${i}`);
+    const stepCircle = step.querySelector('.step-circle');
+    if (i < activeIdx) {
+      step.className = 'step done';
+      stepCircle.textContent = '✓';
+    } else if (i === activeIdx) {
+      step.className = 'step active';
+      stepCircle.textContent = i + 1;
+    } else {
+      step.className = 'step pending';
+      stepCircle.textContent = i + 1;
+    }
+    if (i < 4) {
+      const line = document.getElementById(`line-${i}`);
+      line.className = 'step-line' + (i < activeIdx ? ' done' : i === activeIdx - 1 ? ' active' : '');
+    }
+  }
+}
+
+// ─── NOTIFICATION ───
+let notifTimeout;
+function showNotif(text, sub) {
+  const notif = document.getElementById('notif');
+  document.getElementById('notif-text').textContent = text;
+  document.getElementById('notif-sub').textContent = sub;
+  notif.classList.add('show');
+  clearTimeout(notifTimeout);
+  notifTimeout = setTimeout(() => notif.classList.remove('show'), 3200);
+}
+
+// ─── WINDOW RESIZE ───
+window.addEventListener('resize', () => {
+  if (document.getElementById('screen-report').classList.contains('active')) {
+    drawCAD(selectedIssue);
+  }
+});
+</script>
+</body>
+</html>
